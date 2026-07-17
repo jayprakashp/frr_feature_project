@@ -4922,7 +4922,8 @@ size_t bgp_packet_mpattr_start(struct stream *s, struct peer *peer, afi_t afi,
 	/* Nexthop AFI */
 	if (afi == AFI_IP
 	    && (safi == SAFI_UNICAST || safi == SAFI_LABELED_UNICAST
-		|| safi == SAFI_MPLS_VPN || safi == SAFI_MULTICAST))
+		|| safi == SAFI_MPLS_VPN || safi == SAFI_MULTICAST
+		|| safi == SAFI_CRYPTO))
 		nh_afi = peer_cap_enhe(peer, afi, safi) ? AFI_IP6 : AFI_IP;
 	else if (safi == SAFI_FLOWSPEC || safi == SAFI_UNREACH)
 		nh_afi = afi;
@@ -4941,6 +4942,7 @@ size_t bgp_packet_mpattr_start(struct stream *s, struct peer *peer, afi_t afi,
 		case SAFI_UNICAST:
 		case SAFI_MULTICAST:
 		case SAFI_LABELED_UNICAST:
+		case SAFI_CRYPTO:
 			stream_putc(s, 4);
 			stream_put_ipv4(s, attr->nexthop.s_addr);
 			break;
@@ -4991,6 +4993,7 @@ size_t bgp_packet_mpattr_start(struct stream *s, struct peer *peer, afi_t afi,
 		case SAFI_UNICAST:
 		case SAFI_MULTICAST:
 		case SAFI_LABELED_UNICAST:
+		case SAFI_CRYPTO:
 		case SAFI_EVPN: {
 			if (attr->mp_nexthop_len ==
 			    BGP_ATTR_NHLEN_IPV6_GLOBAL_AND_LL) {
@@ -5312,6 +5315,8 @@ void bgp_packet_mpattr_prefix(struct stream *s, afi_t afi, safi_t safi, const st
 	}
 	case SAFI_UNICAST:
 	case SAFI_MULTICAST:
+	case SAFI_CRYPTO:
+		/* crypto_routes reuse the plain IP-prefix NLRI encoding (D2). */
 		bgp_attr_stream_put_prefix_addpath(s, p, addpath_capable, addpath_tx_id);
 		break;
 	case SAFI_ENCAP:
@@ -5332,6 +5337,7 @@ size_t bgp_packet_mpattr_prefix_size(afi_t afi, safi_t safi,
 		break;
 	case SAFI_UNICAST:
 	case SAFI_MULTICAST:
+	case SAFI_CRYPTO:
 		break;
 	case SAFI_MPLS_VPN:
 		size += 88;
