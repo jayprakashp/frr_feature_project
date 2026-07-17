@@ -19182,6 +19182,9 @@ void bgp_route_init(void)
 	install_element(BGP_IPV4L_NODE, &bgp_network_cmd);
 	install_element(BGP_IPV4L_NODE, &aggregate_addressv4_cmd);
 
+	/* IPv4 crypto_routes configuration.  */
+	install_element(BGP_IPV4_CRYPTO_NODE, &bgp_network_cmd);
+
 	install_element(VIEW_NODE, &show_ip_bgp_instance_all_cmd);
 	install_element(VIEW_NODE, &show_ip_bgp_afi_safi_statistics_cmd);
 	install_element(VIEW_NODE, &show_ip_bgp_l2vpn_evpn_statistics_cmd);
@@ -19233,6 +19236,9 @@ void bgp_route_init(void)
 	/* IPv6 labeled unicast address family. */
 	install_element(BGP_IPV6L_NODE, &ipv6_bgp_network_cmd);
 	install_element(BGP_IPV6L_NODE, &aggregate_addressv6_cmd);
+
+	/* IPv6 crypto_routes address family. */
+	install_element(BGP_IPV6_CRYPTO_NODE, &ipv6_bgp_network_cmd);
 
 	install_element(BGP_NODE, &bgp_distance_cmd);
 	install_element(BGP_NODE, &no_bgp_distance_cmd);
