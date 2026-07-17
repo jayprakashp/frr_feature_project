@@ -1621,6 +1621,19 @@ enum zclient_send_status bgp_zebra_announce_actual(struct bgp_dest *dest,
 		return ZCLIENT_SEND_SUCCESS;
 	}
 
+	/*
+	 * crypto_routes is a control-plane-only address family (design
+	 * decision D3): its routes are distributed and best-path selected in
+	 * the BGP RIB, but are never installed into the zebra/kernel FIB.
+	 * Short-circuit before any zapi_route is built - mirroring the
+	 * SAFI_FLOWSPEC guard above - so zebra never receives SAFI_CRYPTO and
+	 * real forwarding cannot be hijacked. A future consumer plane would be
+	 * driven from here; removing this guard makes the generic announce path
+	 * (api.safi = table->safi) install crypto_routes like unicast.
+	 */
+	if (table->safi == SAFI_CRYPTO)
+		return ZCLIENT_SEND_SUCCESS;
+
 	zapi_route_init(&api);
 
 	/* Make Zebra API structure. */
@@ -1818,6 +1831,14 @@ enum zclient_send_status bgp_zebra_withdraw_actual(struct bgp_dest *dest,
 				     table->safi, false);
 		return ZCLIENT_SEND_SUCCESS;
 	}
+
+	/*
+	 * crypto_routes is control-plane only (design decision D3) and was
+	 * never installed into the FIB by bgp_zebra_announce_actual(), so there
+	 * is nothing to withdraw from zebra. Short-circuit to match.
+	 */
+	if (table->safi == SAFI_CRYPTO)
+		return ZCLIENT_SEND_SUCCESS;
 
 	zapi_route_init(&api);
 	api.vrf_id = bgp->vrf_id;
