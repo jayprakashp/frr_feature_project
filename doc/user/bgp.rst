@@ -3471,6 +3471,55 @@ By default, locally advertised prefixes use the `implicit-null` label to
 encode in the outgoing NLRI. The following command uses the `explicit-null`
 label value for all the BGP instances.
 
+.. _bgp-crypto-routes:
+
+Crypto Routes Address Family
+----------------------------
+
+*bgpd* supports a ``crypto-routes`` address family (SAFI): a **control-plane
+only** family that distributes ordinary IPv4/IPv6 reachability decorated with
+cryptographic metadata (for example a key identifier, SPI, or crypto-policy
+reference carried in a dedicated BGP path attribute). It is intended as the BGP
+transport for crypto-routing state across a fabric.
+
+Key properties:
+
+- It is a new SAFI carried under the standard ``AFI_IP`` / ``AFI_IP6``, using a
+  private-use SAFI code point (241) on the wire. AFI stays the well-known
+  IPv4 (1) / IPv6 (2) value.
+- It is negotiated with the standard MultiProtocol capability. A peer that does
+  not configure the family simply never negotiates it and is never sent
+  ``crypto-routes`` updates - the session stays up (graceful interop).
+- Routes are distributed and best-path selected in the BGP RIB but are **never
+  installed into the zebra/kernel FIB**, so they cannot affect real
+  forwarding.
+
+Enable the family per neighbor:
+
+.. code-block:: frr
+
+   router bgp 65001
+    neighbor 192.0.2.2 remote-as 65001
+    !
+    address-family ipv4 crypto-routes
+     neighbor 192.0.2.2 activate
+    exit-address-family
+   !
+
+The same works under ``address-family ipv6 crypto-routes``. Received and
+advertised routes are shown with:
+
+.. code-block:: frr
+
+   show bgp ipv4 crypto-routes
+   show bgp ipv6 crypto-routes json
+
+.. note::
+
+   The private-use SAFI code point (241) is fork-local and not IANA assigned;
+   it must match on both ends of a session. The cryptographic-metadata path
+   attribute is defined as the next increment on top of the NLRI exchange.
+
 .. _bgp-l3vpn-vrfs:
 
 L3VPN VRFs
