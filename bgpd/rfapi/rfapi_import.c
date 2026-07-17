@@ -235,6 +235,7 @@ void rfapiCheckRefcount(struct agg_node *rn, safi_t safi, int lockoffset)
 
 		case SAFI_BGP_LS:
 		case SAFI_UNREACH:
+		case SAFI_CRYPTO:
 		case SAFI_UNSPEC:
 		case SAFI_UNICAST:
 		case SAFI_MULTICAST:
@@ -3829,6 +3830,7 @@ rfapiBgpInfoFilteredImportFunction(safi_t safi)
 
 	case SAFI_BGP_LS:
 	case SAFI_UNREACH:
+	case SAFI_CRYPTO:
 	case SAFI_UNSPEC:
 	case SAFI_UNICAST:
 	case SAFI_MULTICAST:
@@ -4076,6 +4078,7 @@ static void rfapiProcessPeerDownRt(struct peer *peer,
 		break;
 	case SAFI_BGP_LS:
 	case SAFI_UNREACH:
+	case SAFI_CRYPTO:
 	case SAFI_UNSPEC:
 	case SAFI_UNICAST:
 	case SAFI_MULTICAST:
