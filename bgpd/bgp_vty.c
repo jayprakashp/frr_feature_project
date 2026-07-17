@@ -186,6 +186,8 @@ static enum node_type bgp_node_type(afi_t afi, safi_t safi)
 			return BGP_FLOWSPECV4_NODE;
 		case SAFI_UNREACH:
 			return BGP_IPV4U_NODE;
+		case SAFI_CRYPTO:
+			return BGP_IPV4_CRYPTO_NODE;
 		case SAFI_BGP_LS:
 		case SAFI_UNSPEC:
 		case SAFI_ENCAP:
@@ -209,6 +211,8 @@ static enum node_type bgp_node_type(afi_t afi, safi_t safi)
 			return BGP_FLOWSPECV6_NODE;
 		case SAFI_UNREACH:
 			return BGP_IPV6U_NODE;
+		case SAFI_CRYPTO:
+			return BGP_IPV6_CRYPTO_NODE;
 		case SAFI_BGP_LS:
 		case SAFI_UNSPEC:
 		case SAFI_ENCAP:
@@ -470,6 +474,7 @@ afi_t bgp_node_afi(struct vty *vty)
 	case BGP_VPNV6_NODE:
 	case BGP_FLOWSPECV6_NODE:
 	case BGP_IPV6U_NODE:
+	case BGP_IPV6_CRYPTO_NODE:
 		afi = AFI_IP6;
 		break;
 	case BGP_EVPN_NODE:
@@ -516,6 +521,10 @@ safi_t bgp_node_safi(struct vty *vty)
 	case BGP_IPV4U_NODE:
 	case BGP_IPV6U_NODE:
 		safi = SAFI_UNREACH;
+		break;
+	case BGP_IPV4_CRYPTO_NODE:
+	case BGP_IPV6_CRYPTO_NODE:
+		safi = SAFI_CRYPTO;
 		break;
 	default:
 		safi = SAFI_UNICAST;
@@ -583,6 +592,8 @@ safi_t bgp_vty_safi_from_str(const char *safi_str)
 		safi = SAFI_FLOWSPEC;
 	else if (strmatch(safi_str, "unreachability"))
 		safi = SAFI_UNREACH;
+	else if (strmatch(safi_str, "crypto-routes"))
+		safi = SAFI_CRYPTO;
 	return safi;
 }
 
@@ -618,6 +629,10 @@ int argv_find_and_parse_safi(struct cmd_token **argv, int argc, int *index,
 		ret = 1;
 		if (safi)
 			*safi = SAFI_UNREACH;
+	} else if (argv_find(argv, argc, "crypto-routes", index)) {
+		ret = 1;
+		if (safi)
+			*safi = SAFI_CRYPTO;
 	}
 	return ret;
 }
@@ -657,6 +672,7 @@ static const char *get_bgp_default_af_flag(afi_t afi, safi_t safi)
 			return "ipv4-bgp-ls";
 		case SAFI_UNREACH:
 			return "ipv4-unreachability";
+		case SAFI_CRYPTO:
 		case SAFI_UNSPEC:
 		case SAFI_EVPN:
 		case SAFI_MAX:
@@ -681,6 +697,7 @@ static const char *get_bgp_default_af_flag(afi_t afi, safi_t safi)
 			return "ipv6-bgp-ls";
 		case SAFI_UNREACH:
 			return "ipv6-unreachability";
+		case SAFI_CRYPTO:
 		case SAFI_UNSPEC:
 		case SAFI_EVPN:
 		case SAFI_MAX:
@@ -699,6 +716,7 @@ static const char *get_bgp_default_af_flag(afi_t afi, safi_t safi)
 		case SAFI_LABELED_UNICAST:
 		case SAFI_FLOWSPEC:
 		case SAFI_UNREACH:
+		case SAFI_CRYPTO:
 		case SAFI_UNSPEC:
 		case SAFI_MAX:
 			return "unknown-afi/safi";
@@ -716,6 +734,7 @@ static const char *get_bgp_default_af_flag(afi_t afi, safi_t safi)
 		case SAFI_FLOWSPEC:
 		case SAFI_EVPN:
 		case SAFI_UNREACH:
+		case SAFI_CRYPTO:
 		case SAFI_UNSPEC:
 		case SAFI_MAX:
 			return "unknown-afi/safi";
@@ -11745,7 +11764,7 @@ DEFPY (af_routetarget_import,
 }
 
 DEFUN_NOSH(address_family_ipv4_safi, address_family_ipv4_safi_cmd,
-	   "address-family ipv4 [<unicast|multicast|vpn|labeled-unicast|flowspec|unreachability>]",
+	   "address-family ipv4 [<unicast|multicast|vpn|labeled-unicast|flowspec|unreachability|crypto-routes>]",
 	   "Enter Address Family command mode\n" BGP_AF_STR BGP_SAFI_WITH_LABEL_HELP_STR)
 {
 
@@ -11767,7 +11786,7 @@ DEFUN_NOSH(address_family_ipv4_safi, address_family_ipv4_safi_cmd,
 }
 
 DEFUN_NOSH(address_family_ipv6_safi, address_family_ipv6_safi_cmd,
-	   "address-family ipv6 [<unicast|multicast|vpn|labeled-unicast|flowspec|unreachability>]",
+	   "address-family ipv6 [<unicast|multicast|vpn|labeled-unicast|flowspec|unreachability|crypto-routes>]",
 	   "Enter Address Family command mode\n" BGP_AF_STR BGP_SAFI_WITH_LABEL_HELP_STR)
 {
 	if (argc == 3) {
@@ -12076,7 +12095,9 @@ DEFUN_NOSH (exit_address_family,
 	    || vty->node == BGP_FLOWSPECV6_NODE
 	    || vty->node == BGP_LS_NODE
 	    || vty->node == BGP_IPV4U_NODE
-	    || vty->node == BGP_IPV6U_NODE)
+	    || vty->node == BGP_IPV6U_NODE
+	    || vty->node == BGP_IPV4_CRYPTO_NODE
+	    || vty->node == BGP_IPV6_CRYPTO_NODE)
 		vty->node = BGP_NODE;
 	return CMD_SUCCESS;
 }
@@ -22921,6 +22942,22 @@ static struct cmd_node bgp_ipv6_unreachability_node = {
 	.no_xpath = true,
 };
 
+static struct cmd_node bgp_ipv4_crypto_node = {
+	.name = "bgp ipv4 crypto-routes",
+	.node = BGP_IPV4_CRYPTO_NODE,
+	.parent_node = BGP_NODE,
+	.prompt = "%s(config-router-af)# ",
+	.no_xpath = true,
+};
+
+static struct cmd_node bgp_ipv6_crypto_node = {
+	.name = "bgp ipv6 crypto-routes",
+	.node = BGP_IPV6_CRYPTO_NODE,
+	.parent_node = BGP_NODE,
+	.prompt = "%s(config-router-af)# ",
+	.no_xpath = true,
+};
+
 static struct cmd_node bgp_srv6_node = {
 	.name = "bgp srv6",
 	.node = BGP_SRV6_NODE,
@@ -23256,6 +23293,8 @@ void bgp_vty_init(void)
 	install_node(&bgp_flowspecv6_node);
 	install_node(&bgp_ipv4_unreachability_node);
 	install_node(&bgp_ipv6_unreachability_node);
+	install_node(&bgp_ipv4_crypto_node);
+	install_node(&bgp_ipv6_crypto_node);
 	install_node(&bgp_srv6_node);
 	install_node(&bgp_ls_node);
 
@@ -23273,6 +23312,8 @@ void bgp_vty_init(void)
 	install_default(BGP_FLOWSPECV6_NODE);
 	install_default(BGP_IPV4U_NODE);
 	install_default(BGP_IPV6U_NODE);
+	install_default(BGP_IPV4_CRYPTO_NODE);
+	install_default(BGP_IPV6_CRYPTO_NODE);
 	install_default(BGP_EVPN_NODE);
 	install_default(BGP_EVPN_VNI_NODE);
 	install_default(BGP_SRV6_NODE);
@@ -23682,6 +23723,8 @@ void bgp_vty_init(void)
 	install_element(BGP_FLOWSPECV6_NODE, &neighbor_activate_cmd);
 	install_element(BGP_IPV4U_NODE, &neighbor_activate_cmd);
 	install_element(BGP_IPV6U_NODE, &neighbor_activate_cmd);
+	install_element(BGP_IPV4_CRYPTO_NODE, &neighbor_activate_cmd);
+	install_element(BGP_IPV6_CRYPTO_NODE, &neighbor_activate_cmd);
 	install_element(BGP_EVPN_NODE, &neighbor_activate_cmd);
 	install_element(BGP_LS_NODE, &neighbor_activate_cmd);
 
@@ -23699,6 +23742,8 @@ void bgp_vty_init(void)
 	install_element(BGP_FLOWSPECV6_NODE, &no_neighbor_activate_cmd);
 	install_element(BGP_IPV4U_NODE, &no_neighbor_activate_cmd);
 	install_element(BGP_IPV6U_NODE, &no_neighbor_activate_cmd);
+	install_element(BGP_IPV4_CRYPTO_NODE, &no_neighbor_activate_cmd);
+	install_element(BGP_IPV6_CRYPTO_NODE, &no_neighbor_activate_cmd);
 	install_element(BGP_EVPN_NODE, &no_neighbor_activate_cmd);
 	install_element(BGP_LS_NODE, &no_neighbor_activate_cmd);
 
@@ -24792,6 +24837,8 @@ void bgp_vty_init(void)
 	install_element(BGP_FLOWSPECV6_NODE, &exit_address_family_cmd);
 	install_element(BGP_IPV4U_NODE, &exit_address_family_cmd);
 	install_element(BGP_IPV6U_NODE, &exit_address_family_cmd);
+	install_element(BGP_IPV4_CRYPTO_NODE, &exit_address_family_cmd);
+	install_element(BGP_IPV6_CRYPTO_NODE, &exit_address_family_cmd);
 	install_element(BGP_EVPN_NODE, &exit_address_family_cmd);
 	install_element(BGP_LS_NODE, &exit_address_family_cmd);
 

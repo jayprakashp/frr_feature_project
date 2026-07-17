@@ -172,6 +172,24 @@ module frr-routing {
   }
 
 
+  identity ipv4-crypto-routes {
+    base afi-safi-type;
+    description
+      "This identity represents the IPv4 crypto_routes address family
+       (control-plane-only distribution of IPv4 reachability decorated
+       with cryptographic metadata).";
+  }
+
+
+  identity ipv6-crypto-routes {
+    base afi-safi-type;
+    description
+      "This identity represents the IPv6 crypto_routes address family
+       (control-plane-only distribution of IPv6 reachability decorated
+       with cryptographic metadata).";
+  }
+
+
   identity control-plane-protocol {
     description
       "Base identity from which control-plane protocol identities are
